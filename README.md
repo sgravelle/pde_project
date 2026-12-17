@@ -1,2 +1,1 @@
-# pde_project
-Numerical PDE final project
+# Numerical PDE final project
