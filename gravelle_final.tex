@@ -105,13 +105,22 @@ To improve the speed of convergence, we find a preconditioner taking advantage o
 L&-S\\0&JL^{-1}S
 \end{bmatrix}
 \end{equation}
-The block $JL^{-1}S$ is called the Schur complement and due to the presence of $L^{-1}$, it should not be calculated directly. Instead, we will use the approximation $JL^{-1}S\approx G$, where $G$ is the 2 dimensional free space Green's function, $G(|x-y|)=-\log(|x-y|)/(2\pi)$, discretized on the immersed boundary. The error plot in Figure~\ref{fig:preconderror} shows the convergence of GMRES with this preconditioner as a function of $N$. We see that it still converges at a rate of $1/N^1.5$; however, it does so with far fewer iterations. Up to $N=60$, it took between 2 and 8 iterations to converge; for all greater $N$, tested in increments of 10 up to $N=200$, it took 7 iterations to converge. This is not only dramatically lower than the solver without preconditioning, but we also see that the number of iterations is constant in $N$. This allows us to choose finer grids, and thus greater accuracy, without sacrificing as much speed.
+The block $JL^{-1}S$ is called the Schur complement and due to the presence of $L^{-1}$, it should not be calculated directly. Instead, we will use the approximation $JL^{-1}S\approx G$, where $G$ is the 2 dimensional free space Green's function, $G(|x-y|)=-\log(|x-y|)/(2\pi)$, discretized on the immersed boundary. The error plot in Figure~\ref{fig:preconderror} shows the convergence of GMRES with this preconditioner as a function of $N$. We see that it still converges at a rate of $1/N^{1.5}$; however, it does so with far fewer iterations. Up to $N=60$, it took between 2 and 8 iterations to converge; for all greater $N$, tested in increments of 10 up to $N=200$, it took 7 iterations to converge. This is not only dramatically lower than the solver without preconditioning, but we also see that the number of iterations is constant in $N$. This allows us to choose finer grids, and thus greater accuracy, without sacrificing as much speed.
 
 %\subsection*{Non manufactured solution}
 %
 %Using the same code, I solved the same problem but with $f(x,y)=0$ and $u=0$ on all boundaries. The immersed boundary points, however, still satisfy the condition $u(x,y)=\cos(2x)\sin(2y)$, so the charges will be nonzero. The 3 dimensional plot is shown below.
 
+\subsection*{Immersed boundary evolving in time}
 
+Now we replace the manufactured solution with the PDE $\nabla^2u=S(q)$, where $S$ is the spreading operator and $q$ are the charges on the immersed boundary as before. We impose Dirichlet conditions of $u=0$ on all four outer boundaries, while keeping the Dirichlet condition $u(x^{ib},y^{ib}) = \cos(2x^{ib})\sin(2y^{ib})$ on the immersed boundary. However, the immersed boundary now will evolve in time, according to:
+\[
+x(t,\theta)=\pi+\left(\frac{2}{2-t}\right)\sin(5\pi t)+\left(\frac{2-t}{2}\right)\cos(\theta);
+\,\,\,\,\,\,\,
+y(t,\theta)=\pi+\left(\frac{1}{2-t}\right)\cos(7\pi t+\frac{\pi}{2})+\left(\frac{2-t}{2}\right)\sin(\theta)
+\]
+for $t\in[-1,1]$ and $\theta\in[0,2\pi]$.
+Note that, for any time $t$, this will be a circle with radius $(2-t)/2$ and will be entirely contained in the outer square domain. I discretized the time domain $[-1,1]$ into 100 time steps and solved the PDE using the preconditioned GMRES developed in the last section. At each time step, the result of the previous time step was used as the initial value. Each time step took about 20 or 30 iterations to converge. An animation of the result is in this github repository, at \url{https://github.com/sgravelle/pde_project/blob/main/pseudo_dynamics.gif}.
 
 %%%%%%%%%
 \newpage
