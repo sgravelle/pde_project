@@ -1,62 +1,66 @@
-\documentclass[12pt]{article}
+\documentclass[11pt]{article}
 
 \usepackage[left=0.9in,right=0.9in,top=0.8in,bottom=1.05in]{geometry}
 \newcommand{\ligne}[1]{\rule[0.5ex]{\textwidth}{#1}\\}
 
 \usepackage[]{graphicx}
+\usepackage{subcaption}
 \usepackage{amsmath}
-%\usepackage{wrapfig}
-%\usepackage{physics}
-
+\usepackage{url}       % lets long DOIs/URLs break across lines
+\usepackage{hyperref}  % optional: makes citations clickable; load it last
 \begin{document}
 
 \noindent
 Sean Gravelle\\
-Numerical PDEs Homework \#2\\
+Numerical PDEs Final Project\\
+Preconditioning GMRES for an Immersed Boundary Problem
 
 % \noindent \textbf{For all problems asking for a graph:} you do not need to write up the method you programmed. Including plots of your solution and convergence is sufficient for full credit. The ideal homework will have one, information-dense and properly labeled figure with a caption and a \textit{brief} discussion. \textbf{You must type up your HW.} I don't care if it's word or Tex as long as it's well organized, easy to follow, and submitted as a pdf. 
 
 \vspace{0.3cm}
 
-\subsection*{Problem 1: Basic Poisson Equation}
+\subsection*{Motivation: the importance of preconditioning}
 
-Error plot for basic problem
-\[\nabla^2u = f(x,y)\]
+Preconditioning is an essential technique to speed up the convergence of iterative numerical methods.
+%and is widely studied. The basic idea is quite simple: if $A$ and $M$ are both nonsingular matrices, then the equations $Ax=b$ and $M^{-1}Ax=M^{-1}b$ have the same solution. In the case where iteratively solving $Ax=b$ converges very slowly, it is possible that, for some well-chosen $M$, the equation $M^{-1}Ax=M^{-1}b$ can be solved with many fewer iterations. The challenge, then, is to find such an M for a given problem. 
+There are a vast number of preconditioning techniques; finding an effective one is challenging and will depend on the features of the particular problem.\cite{pearson_pestana,trefethenbau}
+Here, we will solve a Poisson equation using GMRES with preconditioning. The choice of preconditioner will illustrate how preconditioners can be chosen based on features unique to a particular problem. With the speedup achieved by preconditioning, we will be able to add an immersed boundary that changes in time, solving the system efficiently at many time steps.
 
-\begin{itemize}
-\item
-Domain: $x\in[0,2\pi]$ and $y\in[0,2\pi]$
-\item
-Right-hand side: $f(x,y) = -8\cos(2x)\sin(2y)$
-\item
-Dirichlet conditions on boundaries:
-\begin{itemize}
-\item
-Top and bottom: $u(x,y)=0$
-\item
-Left and right: $u(x,y)=\sin(2y)$
-\end{itemize}
-\item
-Test solution: $u(x,y) = \cos(2x)\sin(2y)$
-\end{itemize}
+\subsection*{Preconditioning for a Poisson equation with an immersed boundary}
 
-\begin{center}
-\includegraphics[width=\textwidth]{error_plot1.pdf}
-\end{center}
+We will be solving the Poisson equation,
+\(\nabla^2u = f(x,y)\)
+on the domain
+$x\in[0,2\pi]$ and $y\in[0,2\pi]$, with Dirichlet boundary conditions. Within this domain is an immersed boundary, with discretized points $(x_k^{ib},y_k^{ib})$. At each IB point is a charge $q_k$; lastly, $u$ will have Dirichlet boundary conditions on the immersed boundary as well.
 
-\newpage
-\subsection*{Problem 2: Poisson Equation with Immersed Boundary}
-
-\begin{itemize}
-\item
-Immersed boundary points:
+To construct a preconditioner and test its convergence against a solution without preconditioning, we choose the manufactured solution $u(x,y) = \cos(2x)\sin(2y)$. This means the right hand side is 
+$f(x,y) = -8\cos(2x)\sin(2y)$
+and the
+Dirichlet conditions on boundaries are
+$u(x,y)=0$ on the top and bottom
+and
+$u(x,y)=\sin(2y)$ on the left and right.
+The immersed boundary will be a circle in the center of the domain:
 $x^{ib} = \pi + \cos(\theta)$,
 $y^{ib} = \pi + \sin(\theta)$,
-for $\theta\in[0,2\pi]$
-\item
+for $\theta\in[0,2\pi]$.
+The manufactured solution thus implies the
 Dirichlet condition on immersed boundary:
 $u(x^{ib},y^{ib}) = \cos(2x^{ib})\sin(2y^{ib})$
-\end{itemize}
+
+This corresponds to the saddle point system
+\begin{equation}\label{saddleq}
+\begin{bmatrix}
+L&-S\\J&0
+\end{bmatrix}
+\begin{bmatrix}u\\q\end{bmatrix}
+=
+\begin{bmatrix}
+f(x,y)\\\cos(2x^{ib}\sin(2y^{ib})
+\end{bmatrix}
+\end{equation}
+
+where $L$ is the discrete Laplacian, $S$ is the spreading operator, and $J$ is the interpolation operator.
 
 I solved this using GMRES with the following parameters:
 
@@ -64,51 +68,55 @@ I solved this using GMRES with the following parameters:
 
 \texttt{restart = N*N*Nib}
 
-\texttt{maxiter = 1}
+\texttt{maxiter = 2}
 
-Here, $N$ is the number of rectilinear gridpoints on each side, and $Nib$ is the number of immersed boundary points. In the immersed boundary grid, I chose $\Delta\theta=\Delta x$. I considered this a reasonable starting point because for small $\theta$, the small angle approximation gives $\sin(\theta)\approx\theta$, so the choice $\Delta\theta=\Delta x$ makes points on the circle separated by roughly the same distance as points on the rectilinear grid.
+Here, $N$ is the number of rectilinear gridpoints on each side, and $Nib$ is the number of immersed boundary points. In the immersed boundary grid, I chose $\Delta\theta=1.5\Delta x$.
+%I considered this a reasonable starting point because for small $\theta$, the small angle approximation gives $\sin(\theta)\approx\theta$, so the choice $\Delta\theta=\Delta x$ makes points on the circle separated by roughly the same distance as points on the rectilinear grid.
+Additionally, in the spreading and interpolation operators, the Gaussian kernel $\delta_a$ was treated as 0 whenever it was less than $\sqrt{-2a^2\ln(\epsilon)}$, for $\epsilon=10^{-8}$.
 
-Error plot: $u$ is relative error as in problem 1; the ``error'' for $q$ is just the norm of $q$, since in this problem the correct charge is identically 0. While this method converges, we see from the plot below that convergence is at the slower rate of $1/N^{1.5}$, and the overall error is somewhat larger.
-
-\begin{center}
-\includegraphics[width=\textwidth]{error_plot2.pdf}
-\end{center}
+The error for this iterative solver, GMRES without preconditioning, is shown below left in Figure~\ref{fig:hw2error}. For $u$, this is relative 2-norm error, $||u_N-u_{exact}||_2/||u_{exact}||_2$.
+The ``error'' for $q$ is just the norm of $q$, since in this problem the correct charge is identically 0. We see from the plot that convergence is at the rate of $1/N^{1.5}$.
+However, it takes a large number of iterations to achieve this convergence. A grid of only $N=20$ converged after 71 total (inner) iterations; $N=50$ converged after 81 iterations; $N=100$ converged after 172 iterations, and $N=150$ converged after 282 iterations.
 
 
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.46\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{error_plot_hw2.pdf}
+        \caption{Error convergence with no preconditioning.}
+        \label{fig:hw2error}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.46\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{error_plot_greens_precnd.pdf}
+        \caption{Error convergence with preconditioning.}
+        \label{fig:preconderror}
+    \end{subfigure}
+    \caption{Error convergence.}
+    \label{fig:botherrors}
+\end{figure}
+
+
+To improve the speed of convergence, we find a preconditioner taking advantage of two features of this problem: first, the saddle point structure of Equation~\ref{saddleq}; and second, the Green's function associated with the PDE itself. One of the many preconditioners well suited to saddle point systems is block upper triangular, of the form\cite[section 10.1]{benzibook}
+\begin{equation}\label{blockprec}
+\begin{bmatrix}
+L&-S\\0&JL^{-1}S
+\end{bmatrix}
+\end{equation}
+The block $JL^{-1}S$ is called the Schur complement and due to the presence of $L^{-1}$, it should not be calculated directly. Instead, we will use the approximation $JL^{-1}S\approx G$, where $G$ is the 2 dimensional free space Green's function, $G(|x-y|)=-\log(|x-y|)/(2\pi)$, discretized on the immersed boundary. The error plot in Figure~\ref{fig:preconderror} shows the convergence of GMRES with this preconditioner as a function of $N$. We see that it still converges at a rate of $1/N^1.5$; however, it does so with far fewer iterations. Up to $N=60$, it took between 2 and 8 iterations to converge; for all greater $N$, tested in increments of 10 up to $N=200$, it took 7 iterations to converge. This is not only dramatically lower than the solver without preconditioning, but we also see that the number of iterations is constant in $N$. This allows us to choose finer grids, and thus greater accuracy, without sacrificing as much speed.
+
+%\subsection*{Non manufactured solution}
+%
+%Using the same code, I solved the same problem but with $f(x,y)=0$ and $u=0$ on all boundaries. The immersed boundary points, however, still satisfy the condition $u(x,y)=\cos(2x)\sin(2y)$, so the charges will be nonzero. The 3 dimensional plot is shown below.
+
+
+
+%%%%%%%%%
 \newpage
-\subsection*{Problem 3}
 
-Using the same code, I solved the same problem but with $f(x,y)=0$ and $u=0$ on all boundaries. The immersed boundary points, however, still satisfy the condition $u(x,y)=\cos(2x)\sin(2y)$, so the charges will be nonzero. The 3 dimensional plot is shown below.
-
-\begin{center}
-\includegraphics[width=\textwidth]{prob3plot.pdf}
-\end{center}
-
-\newpage
-\subsection*{Problem 3, continued}
-
-The plot below shows the value of charges $q$ along the immersed boundary. The angle $\theta$ represents the original parametrization of the immersed boundary:
-\[x^{ib} = \pi + \cos(\theta)\]
-\[y^{ib} = \pi + \sin(\theta)\]
-for $\theta\in[0,2\pi]$.
-
-\begin{center}
-\includegraphics[width=\textwidth]{charges_plot.pdf}
-\end{center}
-
-\newpage
-\subsection*{Problem 4: Speed up the evaluation of the spreading and interpolation operators}
-
-I revised my code to speed up the evaluation of the spreading and interpolation operators. The Gaussian kernel was
-\[\delta_a(x,y)=\frac{1}{2\pi a^2}e^{-(x^2+y^2)/(2a^2)}\]
-which is close to zero on a large part of the domain. I redefined the spreading and interpolation operators to only evaluate $\delta_a$ when it is above a certain cutoff; otherwise, have them treat it as zero.
-
-To determine the cutoff: the Gaussian's maximum value is $\delta_a(0,0)=\frac{1}{2\pi a^2}$, so I defined a cutoff relative to that value. Specifically, let $r=\sqrt{x^2+y^2}$. Then, for small $\epsilon>0$, we have that $\delta_a(x,y)<\epsilon\delta_a(0,0)$ whenever $r^2>-2a^2\ln(\epsilon)$. So, I used $R= \sqrt{-2a^2\ln(\epsilon)}$ as my cutoff, treating $\delta_a$ as 0 for all $x,y$ with $x^2+y^2>R^2$ and only evaluating it for $x,y$ within that radius.
-
-I redid problem 2 with the cutoff set to $\epsilon=10^{-8}$. The resulting error plot is shown below. Comparing it to the error plot in problem 2, we see that this method of speeding up the computation does not come at a significant cost of accuracy.
-
-\begin{center}
-\includegraphics[width=\textwidth]{error_plot4.pdf}
-\end{center}
+\bibliographystyle{plain}
+\bibliography{references}
 
 \end{document}

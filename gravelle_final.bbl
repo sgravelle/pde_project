@@ -1,0 +1,19 @@
+\begin{thebibliography}{1}
+
+\bibitem{benzibook}
+Michele Benzi, Gene~H. Golub, and J{\"o}rg Liesen.
+\newblock Numerical solution of saddle point problems.
+\newblock {\em Acta Numerica}, 14:1--137, 2005.
+
+\bibitem{pearson_pestana}
+John~W. Pearson and Jennifer Pestana.
+\newblock Preconditioners for {K}rylov subspace methods: An overview.
+\newblock {\em GAMM-Mitteilungen}, 43(4):e202000015, 2020.
+
+\bibitem{trefethenbau}
+Lloyd~N. Trefethen and David Bau, III.
+\newblock {\em Numerical Linear Algebra}.
+\newblock Society for Industrial and Applied Mathematics, Philadelphia, PA,
+  1997.
+
+\end{thebibliography}
