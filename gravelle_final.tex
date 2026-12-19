@@ -1,4 +1,4 @@
-\documentclass[11pt]{article}
+\documentclass[10pt]{article}
 
 \usepackage[left=0.9in,right=0.9in,top=0.8in,bottom=1.05in]{geometry}
 \newcommand{\ligne}[1]{\rule[0.5ex]{\textwidth}{#1}\\}
@@ -122,10 +122,20 @@ y(t,\theta)=\pi+\left(\frac{1}{2-t}\right)\cos(7\pi t+\frac{\pi}{2})+\left(\frac
 for $t\in[-1,1]$ and $\theta\in[0,2\pi]$.
 Note that, for any time $t$, this will be a circle with radius $(2-t)/2$ and will be entirely contained in the outer square domain. I discretized the time domain $[-1,1]$ into 100 time steps and solved the PDE using the preconditioned GMRES developed in the last section. At each time step, the result of the previous time step was used as the initial value. Each time step took about 20 or 30 iterations to converge. An animation of the result is in this github repository, at \url{https://github.com/sgravelle/pde_project/blob/main/pseudo_dynamics.gif}.
 
+\subsection*{Conclusions, limitations, further exploration}
+
+Constructing the preconditioner for this problem showed how even a simple preconditioner can dramatically improve efficiency (achieving convergence in a constant of 7 iterations, instead of over 100 and increasing as $N$ increases). These gains were achieved using a simple block triangular structure and the simplest choice of Green's function. Instead of using the free space Green's function, further work could use a regularized Green's function; it would be interesting to see whether that improves accuracy, speed, or both.
+
+The use of a Green's function preconditioner was also significant because it illustrates how the choice of a preconditioner depends so much on the nature of the problem. There are many kinds of preconditioners, and finding a good one for a given problem is hard, but understanding the underlying mathematical structure of the problem makes it possible.
+
 %%%%%%%%%
 \newpage
 
 \bibliographystyle{plain}
 \bibliography{references}
+
+\subsection*{AI disclosure}
+
+I made limited use of AI (Claude Sonnet and Opus), mostly to help me research and learn. I used it to find sources about preconditioners, Green's functions, and saddle point systems (such as the ones cited here). I read the relevant parts of the sources and sometimes asked the AI questions, but made sure to verify information instead of trusting it. I used it as a tool to learn better programming skills, in combination with finding and reading documentation pages from NumPy, SciPy, etc. I would most often ask it questions about what I was reading, or show it examples of code I'd already written, with questions. So, while I incorporated some of its suggestions, I was writing my own code instead of prompting the AI and using the result. On the other hand, I used AI extensively to help plotting, especially the animation; the code for the animation is basically all copy-pasted from AI. However, I produced the still frames from solving the PDE at 100 time steps. Lastly, I used AI to help with some LaTeX formatting. However, all the actual writing is entirely my own, with no AI even to discuss it.
 
 \end{document}
